@@ -70,7 +70,7 @@ local function takeCoral(coral)
         flags = 16,
     }, {}, {}, function() -- Done
         Config.CoralLocations[CurrentDivingLocation.area].coords.Coral[coral].PickedUp = true
-        TriggerServerEvent('qb-diving:server:TakeCoral', CurrentDivingLocation.area, coral, true)
+        TriggerServerEvent('qb-diving:server:TakeCoral', CurrentDivingLocation.area, coral)
         ClearPedTasks(ped)
         FreezeEntityPosition(ped, false)
     end, function() -- Cancel

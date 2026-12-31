@@ -56,19 +56,41 @@ RegisterNetEvent('qb-diving:server:SellCorals', function()
             local item = Player.GetItemByName(v.item)
             local price = item.amount * v.price
             local reward = getItemPrice(item.amount, price)
-            exports['qb-inventory']:RemoveItem(src, item.name, item.amount, false, 'qb-diving:server:SellCorals')
-            Player.AddMoney('cash', reward, 'qb-diving:server:SellCorals')
-            TriggerClientEvent('qb-inventory:client:ItemBox', src, sharedItems[item.name], 'remove')
+            if exports['qb-inventory']:RemoveItem(src, item.name, item.amount, false, 'qb-diving:server:SellCorals') then
+                Player.AddMoney('cash', reward, 'qb-diving:server:SellCorals')
+                TriggerClientEvent('qb-inventory:client:ItemBox', src, sharedItems[item.name], 'remove')
+            end
         end
     else
         TriggerClientEvent('QBCore:Notify', src, Lang:t('error.no_coral'), 'error')
     end
 end)
 
-RegisterNetEvent('qb-diving:server:TakeCoral', function(area, coral, bool)
+RegisterNetEvent('qb-diving:server:TakeCoral', function(area, coral)
     local src = source
     local Player = exports['qb-core']:GetPlayer(src)
-    if not Player then return end
+    if not Player or area ~= currentDivingArea then return end
+    local location = Config.CoralLocations[area]
+    local coralData = location.coords.Coral[coral]
+    if not coralData or coralData.PickedUp or #(GetEntityCoords(GetPlayerPed(src)) - coralData.coords) > 10.0 then return end
+    coralData.PickedUp = true
+    location.TotalCoral = location.TotalCoral - 1
+    TriggerClientEvent('qb-diving:client:UpdateCoral', -1, area, coral, true)
+
+    if location.TotalCoral == 0 then
+        for _, v in pairs(location.coords.Coral) do
+            v.PickedUp = false
+        end
+
+        location.TotalCoral = location.DefaultCoral
+        local newLocation = math.random(1, #Config.CoralLocations)
+        while #Config.CoralLocations > 1 and newLocation == currentDivingArea do
+            newLocation = math.random(1, #Config.CoralLocations)
+        end
+        currentDivingArea = newLocation
+        TriggerClientEvent('qb-diving:client:NewLocations', -1)
+    end
+
     local coralType = math.random(1, #Config.CoralTypes)
     local amount = math.random(1, Config.CoralTypes[coralType].maxAmount)
     local ItemData = sharedItems[Config.CoralTypes[coralType].item]
@@ -83,25 +105,6 @@ RegisterNetEvent('qb-diving:server:TakeCoral', function(area, coral, bool)
         exports['qb-inventory']:AddItem(src, ItemData['name'], amount, false, false, 'qb-diving:server:TakeCoral')
         TriggerClientEvent('qb-inventory:client:ItemBox', src, ItemData, 'add')
     end
-
-    if (Config.CoralLocations[area].TotalCoral - 1) == 0 then
-        for _, v in pairs(Config.CoralLocations[currentDivingArea].coords.Coral) do
-            v.PickedUp = false
-        end
-
-        Config.CoralLocations[currentDivingArea].TotalCoral = Config.CoralLocations[currentDivingArea].DefaultCoral
-        local newLocation = math.random(1, #Config.CoralLocations)
-        while newLocation == currentDivingArea do
-            Wait(0)
-            newLocation = math.random(1, #Config.CoralLocations)
-        end
-        currentDivingArea = newLocation
-        TriggerClientEvent('qb-diving:client:NewLocations', -1)
-    else
-        Config.CoralLocations[area].coords.Coral[coral].PickedUp = bool
-        Config.CoralLocations[area].TotalCoral = Config.CoralLocations[area].TotalCoral - 1
-    end
-    TriggerClientEvent('qb-diving:client:UpdateCoral', -1, area, coral, bool)
 end)
 
 RegisterNetEvent('qb-diving:server:removeItemAfterFill', function()
