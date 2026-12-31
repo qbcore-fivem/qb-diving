@@ -88,6 +88,10 @@ local function setDivingLocation(divingLocation)
                 if next(Zones) then Zones[k]:destroy() end
             end
         end
+        if CurrentArea ~= 0 then
+            CurrentArea = 0
+            exports['qb-core']:HideText()
+        end
     end
     CurrentDivingLocation.area = divingLocation
     for _, blip in pairs(CurrentDivingLocation.blip) do if blip then RemoveBlip(blip) end end
